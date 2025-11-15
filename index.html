@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Layer Study — Interactive Guide</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#48b4ff;--muted:#9aa6b2;--glass: rgba(255,255,255,0.04)}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;color:#e6eef6;background:linear-gradient(180deg,#052033 0%, #071528 100%);}
+    header{display:flex;align-items:center;gap:18px;padding:18px 28px;border-bottom:1px solid rgba(255,255,255,0.03);backdrop-filter:blur(6px)}
+    .logo{display:flex;align-items:center;gap:12px}
+    .logo .mark{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#1fb6ff,#4f46e5);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    h1{margin:0;font-size:18px}
+    .container{display:grid;grid-template-columns:320px 1fr;gap:18px;padding:18px;max-width:1200px;margin:20px auto}
+    nav.card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 20px rgba(8,12,20,0.5)}
+    nav .section{margin-bottom:12px}
+    nav button{display:block;width:100%;text-align:left;padding:10px;border-radius:8px;border:none;background:transparent;color:var(--muted);cursor:pointer}
+    nav button.active{background:var(--glass);color:var(--accent);}
+    main{min-height:70vh}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px;color:#d8eefc}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:16px}
+    section h2{margin:0 0 10px 0}
+
+    .form-row{display:flex;gap:8px;margin-bottom:8px}
+    .form-row label{flex:1;font-size:13px;color:var(--muted)}
+    input[type=text], select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    button.primary{background:linear-gradient(90deg,var(--accent),#7c64ff);border:none;padding:10px 12px;border-radius:10px;color:#041827;cursor:pointer;font-weight:700}
+    pre{background:#021423;padding:10px;border-radius:8px;overflow:auto}
+
+    #topo{width:100%;height:380px;border-radius:10px;background:linear-gradient(180deg,#021423,#031826);display:block}
+
+    footer{max-width:1200px;margin:12px auto;color:var(--muted);font-size:13px}
+    .muted{color:var(--muted)}
+
+    @media(max-width:900px){.container{grid-template-columns:1fr;padding:10px}.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div class="mark">NL</div>
+      <div>
+        <h1>Network Layer — Interactive Study</h1>
+        <div class="muted">IP, routing, fragmentation, addressing, and mini simulations</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <nav class="card">
+      <div class="section">
+        <button class="nav-btn active" data-target="overview">Overview and Notes</button>
+        <button class="nav-btn" data-target="packet">Packet Builder</button>
+        <button class="nav-btn" data-target="fragment">Fragmentation Visualizer</button>
+        <button class="nav-btn" data-target="routing">Routing Simulator</button>
+        <button class="nav-btn" data-target="subnet">Subnet Calculator</button>
+      </div>
+      <hr style="border:none;height:1px;background:rgba(255,255,255,0.03);margin:10px 0">
+      <div class="muted">Tips</div>
+      <ul style="padding-left:18px;color:var(--muted)">
+        <li>Use Packet Builder to see header fields and TTL effects.</li>
+        <li>Fragmentation shows how MTU splits payloads.</li>
+        <li>Routing simulator runs Dijkstra on a small topology.</li>
+      </ul>
+    </nav>
+
+    <main>
+      <div id="overview" class="card panel">
+        <h2>Overview — Network Layer (IP)</h2>
+        <p class="muted">The network layer is responsible for host addressing and routing of packets across networks.</p>
+        <ul>
+          <li>IP addressing</li>
+          <li>Routing</li>
+          <li>Fragmentation</li>
+          <li>TTL behavior</li>
+        </ul>
+        <div style="display:flex;gap:12px;margin-top:12px">
+          <div style="flex:1" class="card">
+            <h3>IP Header Fields</h3>
+            <pre id="ip-header-sample">Version: 4
+IHL: 5 (20 bytes)
+Type of Service: 0
+Total Length: 20 plus payload
+Identification: 0x1a2b
+Flags: DF or MF
+Fragment Offset: 0
+TTL: 64
+Protocol: TCP or UDP or ICMP
+Header Checksum: computed
+Source IP: 192.0.2.1
+Destination IP: 198.51.100.2</pre>
+          </div>
+          <div style="width:340px" class="card">
+            <h3>Binary tools</h3>
+            <div class="form-row"><label>IPv4 to Binary</label></div>
+            <div class="form-row"><input id="ip-input" type="text" value="192.168.1.10"><button id="ip-to-bin" class="primary">Convert</button></div>
+            <pre id="ip-bin-out" style="margin-top:8px">Result will appear here</pre>
+          </div>
+        </div>
+      </div>
+
+      <div id="packet" class="card panel" style="display:none">
+        <h2>Packet Builder</h2>
+        <div class="grid">
+          <div>
+            <div class="form-row"><label>Source IP</label><input id="src-ip" type="text" value="10.0.0.1"></div>
+            <div class="form-row"><label>Destination IP</label><input id="dst-ip" type="text" value="10.0.1.2"></div>
+            <div class="form-row"><label>Protocol</label>
+              <select id="proto"><option value="6">TCP</option><option value="17">UDP</option><option value="1">ICMP</option></select>
+            </div>
+            <div class="form-row"><label>TTL</label><input id="ttl" type="text" value="64"></div>
+            <div class="form-row"><label>Payload size bytes</label><input id="payload" type="text" value="1200"></div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="build-btn" class="primary">Build Packet</button>
+              <button id="send-btn" class="primary" style="background:linear-gradient(90deg,#a6ffcb,#48b4ff)">Simulate Send</button>
+            </div>
+            <div style="margin-top:10px"><label>MTU</label><input id="mtu" type="text" value="1500"></div>
+          </div>
+          <div>
+            <h3>Header and Info</h3>
+            <pre id="pkt-out">No packet built yet</pre>
+            <h3>Checksum</h3>
+            <pre id="checksum-out">None</pre>
+          </div>
+        </div>
+      </div>
+
+      <div id="fragment" class="card panel" style="display:none">
+        <h2>Fragmentation Visualizer</h2>
+        <p class="muted">Enter payload size and MTU to see how a packet fragments.</p>
+        <div class="form-row"><label>Payload bytes</label><input id="frag-payload" type="text" value="4000"></div>
+        <div class="form-row"><label>MTU</label><input id="frag-mtu" type="text" value="1500"></div>
+        <div style="margin-top:8px"><button id="frag-btn" class="primary">Fragment</button></div>
+        <div id="frag-out" style="margin-top:10px"></div>
+      </div>
+
+      <div id="routing" class="card panel" style="display:none">
+        <h2>Routing Simulator Dijkstra</h2>
+        <p class="muted">Drag nodes and compute the shortest path.</p>
+        <canvas id="topo"></canvas>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <div style="flex:1">
+            <label>Source Node</label>
+            <select id="r-src"></select>
+          </div>
+          <div style="flex:1">
+            <label>Destination Node</label>
+            <select id="r-dst"></select>
+          </div>
+          <div style="width:160px;display:flex;align-items:flex-end">
+            <button id="compute-path" class="primary">Compute Path</button>
+          </div>
+        </div>
+        <pre id="path-out" style="margin-top:10px">Path result appears here</pre>
+      </div>
+
+      <div id="subnet" class="card panel" style="display:none">
+        <h2>Subnet Calculator</h2>
+        <div class="form-row"><label>IPv4 CIDR</label><input id="cidr" type="text" value="192.168.1.0/24"></div>
+        <div style="margin-top:8px"><button id="calc-sub" class="primary">Calculate</button></div>
+        <pre id="sub-out" style="margin-top:10px">Result will appear here</pre>
+      </div>
+
+    </main>
+  </div>
+
+  <footer class="muted">Made for learning. Modify freely.</footer>
+
+  <script>
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', e => {
+      document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+      e.currentTarget.classList.add('active');
+      let target = e.currentTarget.dataset.target;
+      document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+      document.getElementById(target).style.display='block';
+    }));
+
+    function ipv4ToBinary(ip){
+      try{ return ip.split('.').map(x=>{let n=Number(x); if(isNaN(n)||n<0||n>255) throw 'bad'; return n.toString(2).padStart(8,'0')}).join('.'); }catch(e){return 'Invalid IPv4';}
+    }
+    document.getElementById('ip-to-bin').addEventListener('click', ()=>{
+      let ip = document.getElementById('ip-input').value.trim();
+      document.getElementById('ip-bin-out').textContent = ipv4ToBinary(ip);
+    });
+
+    function simpleChecksum(bytes){
+      let sum = 0; 
+      for(let i=0;i<bytes.length;i+=2){
+        let hi = bytes[i]||0; 
+        let lo = bytes[i+1]||0; 
+        sum += (hi<<8) + lo; 
+        while(sum>0xffff) sum = (sum & 0xffff) + (sum>>16);
+      } 
+      return (~sum) & 0xffff;
+    }
+
+    function buildPacket(){
+      let src = document.getElementById('src-ip').value.trim();
+      let dst = document.getElementById('dst-ip').value.trim();
+      let proto = document.getElementById('proto').value;
+      let ttl = Number(document.getElementById('ttl').value);
+      let payload = Number(document.getElementById('payload').value);
+      let headerLen = 20; 
+      let total = headerLen + payload;
+      let pkt = {version:4,ihl:5,ttl,proto,src,dst,total};
+      let s = src+dst+proto+ttl+total;
+      let bytes = Array.from(s).map(c=>c.charCodeAt(0));
+      let ch = simpleChecksum(bytes);
+      pkt.checksum = '0x' + ch.toString(16).padStart(4,'0');
+      return pkt;
+    }
+
+    document.getElementById('build-btn').addEventListener('click', ()=>{
+      let pkt = buildPacket();
+      document.getElementById('pkt-out').textContent = JSON.stringify(pkt,null,2);
+      document.getElementById('checksum-out').textContent = pkt.checksum;
+    });
+
+    document.getElementById('send-btn').addEventListener('click', ()=>{
+      let pkt = buildPacket();
+      let hops = [{name:'R1'},{name:'R2'},{name:'R3'},{name:'Dst'}];
+      let log = [];
+      for(let i=0;i<hops.length;i++){
+        pkt.ttl = pkt.ttl - 1;
+        log.push(hops[i].name + ' received packet. TTL=' + pkt.ttl);
+        if(pkt.ttl<=0){ 
+          log.push('TTL expired. Packet dropped at ' + hops[i].name); 
+          break; 
+        }
+      }
+      if(pkt.ttl>0) log.push('Packet delivered.');
+      document.getElementById('pkt-out').textContent = log.join('\n');
+    });
+
+    function fragment(payloadBytes, mtu){
+      const header = 20; 
+      let maxData = mtu - header; 
+      if(maxData<=0) throw 'MTU too small';
+      let unit = 8; 
+      let frags = []; 
+      let offset = 0; 
+      let remain = payloadBytes;
+      while(remain>0){
+        let take = Math.min(remain, maxData);
+        if(take < remain){ 
+          take = Math.floor(take/unit)*unit; 
+          if(take===0) throw 'Cannot fragment into 8 byte units'; 
+        }
+        frags.push({offset:offset, size:take, more:(take<remain)});
+        offset += take/8; 
+        remain -= take;
+      }
+      return frags;
+    }
+
+    document.getElementById('frag-btn').addEventListener('click', ()=>{
+      let payload = Number(document.getElementById('frag-payload').value);
+      let mtu = Number(document.getElementById('frag-mtu').value);
+      let out = document.getElementById('frag-out'); 
+      out.innerHTML='';
+      try{
+        let frags = fragment(payload, mtu);
+        frags.forEach((f,i)=>{
+          let el = document.createElement('div'); 
+          el.className='card'; 
+          el.style.margin='6px 0';
+          el.textContent = 'Fragment ' + (i+1) + '  payload bytes: ' + f.size + '  offset: ' + (f.offset*8) + ' bytes  MF=' + f.more;
+          out.appendChild(el);
+        });
+      }catch(e){ out.innerHTML = '<div class="card">Error: '+e+'</div>' }
+    });
+
+    const canvas = document.getElementById('topo'); 
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = canvas.clientWidth; 
+    let height = canvas.height = canvas.clientHeight;
+    window.addEventListener('resize', ()=>{
+      width = canvas.width = canvas.clientWidth; 
+      height = canvas.height = canvas.clientHeight; 
+      draw(); 
+    });
+
+    let nodes = [
+      {id:0,label:'A',x:120,y:80},
+      {id:1,label:'B',x:320,y:60},
+      {id:2,label:'C',x:540,y:120},
+      {id:3,label:'D',x:200,y:260},
+      {id:4,label:'E',x:460,y:260}
+    ];
+    let edges = [
+      {a:0,b:1,w:10},{a:0,b:3,w:30},{a:1,b:2,w:20},{a:1,b:3,w:5},{a:2,b:4,w:10},{a:3,b:4,w:10}
+    ];
+
+    function draw(path=[]){
+      ctx.clearRect(0,0,width,height);
+      edges.forEach(e=>{
+        let na = nodes[e.a], nb = nodes[e.b];
+        ctx.beginPath(); 
+        ctx.moveTo(na.x,na.y); 
+        ctx.lineTo(nb.x,nb.y); 
+        ctx.strokeStyle='rgba(255,255,255,0.08)'; 
+        ctx.lineWidth=2; 
+        ctx.stroke();
+        ctx.fillStyle='rgba(255,255,255,0.06)'; 
+        ctx.font='12px monospace'; 
+        ctx.fillText(e.w, (na.x+nb.x)/2+6, (na.y+nb.y)/2+6);
+      });
+      if(path.length>1){ 
+        ctx.beginPath(); 
+        for(let i=0;i<path.length-1;i++){ 
+          let a=nodes[path[i]], b=nodes[path[i+1]]; 
+          ctx.moveTo(a.x,a.y); 
+          ctx.lineTo(b.x,b.y);
+        } 
+        ctx.strokeStyle='rgba(72,180,255,0.9)'; 
+        ctx.lineWidth=4; 
+        ctx.stroke(); 
+      }
+      nodes.forEach(n=>{
+        ctx.beginPath(); 
+        ctx.fillStyle='#071827'; 
+        ctx.strokeStyle='rgba(255,255,255,0.06)'; 
+        ctx.lineWidth=2; 
+        ctx.fillRect(n.x-24,n.y-18,48,36); 
+        ctx.strokeRect(n.x-24,n.y-18,48,36);
+        ctx.fillStyle='#cfefff'; 
+        ctx.font='14px sans-serif'; 
+        ctx.textAlign='center'; 
+        ctx.textBaseline='middle'; 
+        ctx.fillText(n.label, n.x, n.y);
+      });
+    }
+
+    let drag = null; 
+    canvas.addEventListener('mousedown', e=>{
+      let rect = canvas.getBoundingClientRect(); 
+      let mx = e.clientX-rect.left, my = e.clientY-rect.top;
+      for(let n of nodes){ 
+        if(mx>n.x-24 && mx<n.x+24 && my>n.y-18 && my<n.y+18){ 
+          drag=n; 
+          break; 
+        } 
+      }
+    });
+    window.addEventListener('mousemove', e=>{
+      if(!drag) return; 
+      let rect = canvas.getBoundingClientRect(); 
+      drag.x = e.clientX-rect.left; 
+      drag.y = e.clientY-rect.top; 
+      draw(); 
+      populateNodeSelects(); 
+    });
+    window.addEventListener('mouseup', ()=>{ drag=null; });
+
+    function dijkstra(src){
+      let dist = Array(nodes.length).fill(Infinity); 
+      let prev = Array(nodes.length).fill(null); 
+      dist[src]=0; 
+      let Q = new Set(nodes.map(n=>n.id));
+      while(Q.size){ 
+        let u = Array.from(Q).reduce((a,b)=> dist[a]<dist[b]?a:b); 
+        Q.delete(u);
+        edges.filter(e=>e.a===u || e.b===u).forEach(e=>{
+          let v = (e.a===u?e.b:e.a); 
+          if(!Q.has(v)) return; 
+          let alt = dist[u] + e.w; 
+          if(alt < dist[v]){ 
+            dist[v]=alt; 
+            prev[v]=u; 
+          }
+        });
+      }
+      return {dist,prev};
+    }
+
+    function shortestPath(src,dst){
+      let res = dijkstra(src); 
+      if(res.dist[dst]===Infinity) return null; 
+      let path=[]; 
+      for(let u=dst; u!==null; u=res.prev[u]) path.push(u); 
+      return path.reverse();
+    }
+
+    function populateNodeSelects(){ 
+      let s=document.getElementById('r-src'), d=document.getElementById('r-dst'); 
+      s.innerHTML=''; 
+      d.innerHTML=''; 
+      nodes.forEach(n=>{ 
+        let opt = document.createElement('option'); 
+        opt.value=n.id; 
+        opt.textContent=n.label; 
+        s.appendChild(opt.cloneNode(true)); 
+        d.appendChild(opt); 
+      }); 
+    }
+    populateNodeSelects(); 
+    draw();
+
+    document.getElementById('compute-path').addEventListener('click', ()=>{
+      let s = Number(document.getElementById('r-src').value); 
+      let t = Number(document.getElementById('r-dst').value);
+      let path = shortestPath(s,t);
+      if(!path){ 
+        document.getElementById('path-out').textContent='No path'; 
+        draw(); 
+        return; 
+      }
+      document.getElementById('path-out').textContent = 'Path: ' + path.map(i=>nodes[i].label).join(' -> ');
+      draw(path);
+    });
+
+    function cidrToInfo(cidr){
+      try{
+        let [ip,mask]=cidr.trim().split('/'); 
+        let m = Number(mask); 
+        if(m<0||m>32) throw 'bad mask';
+        let parts = ip.split('.').map(x=>Number(x)); 
+        if(parts.length!==4) throw 'bad ip';
+        let ipNum = parts.reduce((a,b)=> (a<<8) + b, 0) >>> 0;
+        let maskNum = m===0?0:((0xffffffff << (32-m)) >>> 0);
+        let network = (ipNum & maskNum) >>> 0;
+        let broadcast = (network | (~maskNum)) >>> 0;
+        function numToIp(n){ 
+          return [(n>>>24)&255, (n>>>16)&255, (n>>>8)&255, n&255].join('.'); 
+        }
+        let hosts = m===32?1: (m===31?2: (broadcast - network -1));
+        return {network:numToIp(network),broadcast:numToIp(broadcast),hosts,mask:m}
+      }catch(e){ return null }
+    }
+
+    document.getElementById('calc-sub').addEventListener('click', ()=>{
+      let info = cidrToInfo(document.getElementById('cidr').value);
+      let out = document.getElementById('sub-out'); 
+      if(!info) { 
+        out.textContent='Invalid CIDR'; 
+        return; 
+      }
+      out.textContent = JSON.stringify(info,null,2);
+    });
+  </script>
+</body>
+</html>
